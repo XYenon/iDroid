@@ -218,9 +218,9 @@ uint64_t cached_sealed_directory_inode(const char* guest);
 // Resolved host paths. After link fails, return the Linux errno or zero for
 // a shared WebKit cache body (NetworkCache on iOS, WebKitCache on macOS),
 // /private/var/jb backups, same-directory target-derived `.tmp`, `.<uuid>`, or `_partial`
-// staged publication, same-directory hidden sibling temp files (`.<prefix>-<random>`,
-// `.tmp*`, or temp-suffixed dotfiles), or an app data container's tmp/ file published into a
-// Shared/AppGroup container or elsewhere under the same app data container's
+// staged publication, same-directory hidden sibling temp files (`.<prefix>-<decimal>`,
+// `.<prefix>-<uuid>`, or temp-suffixed dotfiles), or an app data container's tmp/ file
+// published into a Shared/AppGroup container or elsewhere under the same app data container's
 // tmp/. The staged `.tmp` and temporary-container copy fallbacks assume the
 // source file is complete and will be discarded; they create independent
 // inodes, so subsequent writes through the source are not visible through the

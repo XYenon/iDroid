@@ -892,23 +892,33 @@ bool target_derived_tmp_name(std::string_view src_name, std::string_view dst_nam
 }
 
 // Matches target-independent hidden sibling temp files used for atomic no-clobber
-// publication. `os.CreateTemp(dir, ".<prefix>-*")` produces `.<prefix>-<random>`, and
-// mkstemp templates commonly start with `.tmp`. Persistent dotfiles (`.profile`, `.config`)
-// have neither a digit nor a temp marker and keep shared-inode hard-link semantics.
+// publication: `os.CreateTemp(dir, ".<prefix>-*")` produces `.<prefix>-<decimal random>`,
+// UUID-templated hidden staging names end in `-<uuid>`, and temporary suffixes sit at a dot
+// boundary or trailing `~`. Persistent dotfiles (`.profile`, `.state-v2.db`, `.template`,
+// `.partitions`) keep shared-inode hard-link semantics.
+bool all_digits(std::string_view s) {
+  if (s.empty()) return false;
+  for (char c : s) {
+    if (c < '0' || c > '9') return false;
+  }
+  return true;
+}
+
 bool hidden_tmp_publish_name(std::string_view src_name, std::string_view dst_name) {
   if (src_name.size() < 2 || src_name.front() != '.' || src_name == "..") return false;
   if (dst_name.empty() || dst_name == "." || dst_name == "..") return false;
-  if (src_name.starts_with(".tmp") || src_name.starts_with(".temp") ||
-      src_name.starts_with(".part"))
-    return true;
-  if (src_name.ends_with(".tmp") || src_name.ends_with(".temp") || src_name.ends_with(".part") ||
-      src_name.ends_with(".partial") || src_name.ends_with(".new") ||
-      src_name.ends_with(".download") || src_name.ends_with("~"))
-    return true;
-  for (char c : src_name) {
-    if (c >= '0' && c <= '9') return true;
+  const size_t dash = src_name.rfind('-');
+  if (dash != std::string_view::npos && dash > 1 && dash + 1 < src_name.size()) {
+    std::string_view suffix = src_name.substr(dash + 1);
+    if (suffix.size() >= 6 && all_digits(suffix)) return true;
   }
-  return false;
+  if (src_name.size() > 37 && src_name[src_name.size() - 37] == '-' &&
+      is_uuid_suffix(src_name.substr(src_name.size() - 36)))
+    return true;
+  return src_name.ends_with(".tmp") || src_name.ends_with(".temp") ||
+         src_name.ends_with(".part") || src_name.ends_with(".partial") ||
+         src_name.ends_with(".new") || src_name.ends_with(".download") ||
+         src_name.ends_with("~");
 }
 
 bool staged_tmp_publish_link(const char* src, const char* dst) {

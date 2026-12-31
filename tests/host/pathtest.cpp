@@ -1254,24 +1254,20 @@ int main() {
                 check_hidden(hidden_dir + "/.tmp-0141A7CB-DB86-459C-8C8F-C36D9E8B43E4",
                              hidden_dir + "/download.dat") &&
                 check_hidden(hidden_dir + "/.prefix-123456789", hidden_dir + "/config.json") &&
-                check_hidden(hidden_dir + "/.tmpABCDEF", hidden_dir + "/scratch.out") &&
-                check_hidden(hidden_dir + "/.partial-download", hidden_dir + "/final.bin") &&
+                check_hidden(hidden_dir + "/.tmp-123456789", hidden_dir + "/scratch.out") &&
+                check_hidden(hidden_dir + "/.work.part", hidden_dir + "/final.bin") &&
                 check_hidden(hidden_dir + "/.backup.tmp", hidden_dir + "/backup") &&
                 check_hidden(hidden_dir + "/.save~", hidden_dir + "/save");
 
     // Persistent dotfiles and ordinary names keep shared-inode hard-link semantics.
-    std::string profile = hidden_dir + "/.profile";
-    std::string profile_link = hidden_dir + "/profile";
-    ok_hidden = ok_hidden && write_at(profile, "dotfile") &&
-                path::link_fallback(profile.c_str(), profile_link.c_str(), EACCES) == EACCES &&
-                lstat(profile_link.c_str(), &src_st) != 0 && errno == ENOENT;
-    unlink(profile.c_str());
-    std::string config = hidden_dir + "/.config";
-    std::string config_link = hidden_dir + "/config";
-    ok_hidden = ok_hidden && write_at(config, "dotfile") &&
-                path::link_fallback(config.c_str(), config_link.c_str(), EACCES) == EACCES &&
-                lstat(config_link.c_str(), &src_st) != 0 && errno == ENOENT;
-    unlink(config.c_str());
+    for (const char* name : {".profile", ".config", ".state-v2.db", ".template", ".partitions"}) {
+      std::string dot = hidden_dir + "/" + name;
+      std::string alias = hidden_dir + "/alias-" + std::string(name + 1);
+      ok_hidden = ok_hidden && write_at(dot, "dotfile") &&
+                  path::link_fallback(dot.c_str(), alias.c_str(), EACCES) == EACCES &&
+                  lstat(alias.c_str(), &src_st) != 0 && errno == ENOENT;
+      unlink(dot.c_str());
+    }
 
     // Multi-linked hidden temp files, symlinks, directories, cross-dir and out-of-root keep
     // their original errors.
